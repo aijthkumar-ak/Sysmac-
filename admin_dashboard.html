@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WORKFORCE | Admin Dashboard</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}body{background:#081525;color:#fff}
+.sidebar{width:230px;height:100vh;background:#0d2035;position:fixed;left:0;top:0;padding:25px 18px;border-right:1px solid #203950;z-index:5}
+.logo{width:42px;height:42px;object-fit:contain;margin-bottom:12px}.brand{font-size:19px;font-weight:bold;margin-bottom:40px;letter-spacing:1px}
+.menu-title{color:#718ba5;font-size:11px;margin-bottom:15px}.sidebar a{display:block;padding:13px;margin-bottom:7px;color:#a9bfd4;text-decoration:none;border-radius:7px;font-size:14px}
+.sidebar a:hover,.sidebar a.active{background:#123b56;color:#00d4ff}.main{margin-left:230px;padding:30px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px;gap:15px}.topbar h2{font-size:23px}.admin{color:#00d4ff;font-size:13px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}.card,.panel{background:#102840;padding:21px;border:1px solid #203e59;border-radius:11px}
+.card p{color:#8ca6bd;font-size:13px}.card h2{font-size:30px;margin-top:13px}.blue{color:#00cfff}.green{color:#21d49a}.orange{color:#ffb84d}.red{color:#ff5c6c}
+.content{display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-bottom:18px}.panel h3{font-size:16px;margin-bottom:17px}#map{width:100%;height:330px;border-radius:8px;z-index:1}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:420px}th{color:#8ca6bd;text-align:left;padding:12px 8px}td{padding:13px 8px;border-top:1px solid #29445d}
+.pill{padding:5px 9px;border-radius:20px;font-size:11px;background:#124d42;color:#39e5ad}.muted{color:#9bb2c8;font-size:13px}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:18px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+input,select,textarea{width:100%;padding:11px;border-radius:7px;border:1px solid #35536d;background:#091c2e;color:#fff;margin:6px 0 12px}
+button,.btn{border:0;border-radius:7px;background:#00bfe8;color:#052034;font-weight:bold;padding:10px 13px;cursor:pointer;text-decoration:none;font-size:12px}
+.btn-secondary{background:#28445e;color:#d8e9f6}.actions{display:flex;gap:6px}.flash{padding:10px;border-radius:7px;margin-bottom:14px;background:#174b3d;color:#a9ffe0;font-size:13px}.flash.error{background:#5a2630;color:#ffd6db}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(2,1fr)}.content,.lower{grid-template-columns:1fr}}
+@media(max-width:650px){.sidebar{width:62px;padding:18px 7px}.brand,.menu-title{display:none}.sidebar a{font-size:0;text-align:center;padding:15px 3px}.sidebar a::first-letter{font-size:17px}.main{margin-left:62px;padding:14px}.topbar h2{font-size:18px}.cards{gap:9px}.card{padding:14px}.card h2{font-size:23px}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+<img src="{{ url_for('static', filename='logo.png') }}" class="logo" alt="Logo" onerror="this.style.display='none'">
+<div class="brand">WORKFORCE</div><p class="menu-title">ADMIN MENU</p>
+<a href="#overview" class="active">▦ Dashboard</a><a href="#employees">♙ Employees</a><a href="#leaves">▤ Leave Requests</a><a href="#locations">◎ Live Locations</a><a href="#reports">▥ Reports</a><a href="{{ url_for('logout') }}">↪ Logout</a>
+</aside>
+<main class="main">
+<div class="topbar" id="overview"><h2>Admin Dashboard</h2><div class="admin">● Administrator · {{ admin_name }}</div></div>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{ 'error' if category=='error' else '' }}">{{ message }}</div>{% endfor %}{% endwith %}
+<section class="cards">
+<div class="card"><p>Total Employees</p><h2 class="blue" id="total">0</h2></div>
+<div class="card"><p>Checked In Now</p><h2 class="green" id="active">0</h2></div>
+<div class="card"><p>Late Employees</p><h2 class="orange" id="late">—</h2></div>
+<div class="card"><p>Pending Leave Requests</p><h2 class="red" id="pending">0</h2></div>
+</section>
+<section class="content" id="locations">
+<div class="panel"><h3>Employee Live Locations</h3><div id="map"></div><p class="muted" style="margin-top:10px">Locations appear only after an employee allows location access and shares their location.</p></div>
+<div class="panel" id="employees"><h3>Employee Overview</h3><div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Attendance</th><th>Account</th></tr></thead><tbody id="employeeTable"></tbody></table></div></div>
+</section>
+<section class="lower">
+<div class="panel"><h3>Add Employee</h3><form method="POST" action="{{ url_for('add_employee') }}">
+<div class="form-grid"><div><label class="muted">Employee Name</label><input name="name" required></div><div><label class="muted">Employee ID</label><input name="employee_id" required placeholder="EMP001"></div></div>
+<div class="form-grid"><div><label class="muted">Temporary Password (min 6)</label><input name="password" type="password" minlength="6" required></div><div><label class="muted">Mobile</label><input name="mobile"></div></div>
+<button type="submit">CREATE EMPLOYEE</button></form></div>
+<div class="panel" id="leaves"><h3>Leave Applications</h3><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Dates</th><th>Reason</th><th>Status / Action</th></tr></thead><tbody id="leaveTable"></tbody></table></div></div>
+</section>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([11.6643,78.1460],8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap'}).addTo(map);
+let markers=[];
+async function loadEmployees(){
+ try{
+  const r=await fetch('/api/employees'); if(!r.ok) throw new Error('Could not load employee data');
+  const d=await r.json();
+  document.getElementById('total').textContent=d.total;
+  document.getElementById('active').textContent=d.checkin;
+  document.getElementById('late').textContent=d.late;
+  document.getElementById('pending').textContent=d.pending_leaves;
+  const tbody=document.getElementById('employeeTable'); tbody.innerHTML='';
+  markers.forEach(m=>map.removeLayer(m));markers=[];
+  d.employees.forEach(e=>{
+   const tr=document.createElement('tr');
+   [e.id,e.name,e.attendance,e.status].forEach(v=>{const td=document.createElement('td');td.textContent=v??'—';tr.appendChild(td)});
+   tbody.appendChild(tr);
+   if(e.latitude!==null&&e.longitude!==null){
+    const m=L.marker([e.latitude,e.longitude]).addTo(map).bindPopup(`<b>${escapeHtml(e.name)}</b><br>${escapeHtml(e.id)}<br>${escapeHtml(e.location_updated||'')}`);
+    markers.push(m);
+   }
+  });
+ }catch(e){console.error(e)}
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function loadLeaves(){
+ try{
+  const r=await fetch('/api/leaves');if(!r.ok)return;const rows=await r.json();const tbody=document.getElementById('leaveTable');tbody.innerHTML='';
+  rows.forEach(x=>{
+   const tr=document.createElement('tr');
+   const info=document.createElement('td');info.textContent=x.employee_name+' ('+x.employee_id+')';tr.appendChild(info);
+   const dates=document.createElement('td');dates.textContent=x.from_date+' → '+x.to_date;tr.appendChild(dates);
+   const reason=document.createElement('td');reason.textContent=x.reason;tr.appendChild(reason);
+   const action=document.createElement('td');
+   if(x.status==='Pending'){
+    ['approve','reject'].forEach(dec=>{
+     const f=document.createElement('form');f.method='POST';f.action='/admin/leaves/'+x.id+'/'+dec;f.style.display='inline';
+     const b=document.createElement('button');b.textContent=dec==='approve'?'Approve':'Reject';b.className=dec==='reject'?'btn-secondary':'';f.appendChild(b);action.appendChild(f);
+    });
+   }else{action.textContent=x.status}
+   tr.appendChild(action);tbody.appendChild(tr);
+  });
+ }catch(e){console.error(e)}
+}
+loadEmployees();loadLeaves();setInterval(()=>{loadEmployees();loadLeaves()},10000);
+</script>
+</body></html>

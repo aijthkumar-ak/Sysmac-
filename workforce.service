@@ -1,0 +1,15 @@
+[Unit]
+Description=WORKFORCE Flask application
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/workforce
+EnvironmentFile=/etc/workforce.env
+ExecStart=/opt/workforce/.venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 --timeout 60 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WORKFORCE | Login</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at top right,#16415b,#081525 55%);font-family:Arial,sans-serif;color:#fff;padding:20px}
+.box{width:min(420px,100%);background:#102840;border:1px solid #294963;border-radius:18px;padding:34px;box-shadow:0 20px 60px #0006}
+.logo{width:54px;height:54px;object-fit:contain;margin-bottom:12px}.brand{font-size:25px;font-weight:800;letter-spacing:2px}.sub{color:#9bb2c8;margin:8px 0 28px}
+label{display:block;font-size:13px;color:#bfd0df;margin:16px 0 7px}input{width:100%;padding:14px;border-radius:9px;border:1px solid #35536d;background:#091c2e;color:#fff;outline:none}input:focus{border-color:#00cfff}
+button{width:100%;padding:14px;margin-top:24px;border:0;border-radius:9px;background:#00bfe8;color:#052034;font-weight:800;font-size:15px;cursor:pointer}
+.note{font-size:12px;color:#8da8bd;margin-top:18px;text-align:center}.flash{padding:11px;border-radius:8px;margin:10px 0;background:#5a2630;color:#ffd6db;font-size:13px}
+</style>
+</head>
+<body>
+<div class="box">
+<img class="logo" src="{{ url_for('static', filename='logo.png') }}" alt="Logo" onerror="this.style.display='none'">
+<div class="brand">WORKFORCE</div><div class="sub">Employee Management Portal</div>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="POST">
+<label for="user_id">Admin ID / Employee ID</label>
+<input id="user_id" name="user_id" placeholder="Enter your ID" required autocomplete="username">
+<label for="password">Password</label>
+<input id="password" name="password" type="password" placeholder="Enter password" required autocomplete="current-password">
+<button type="submit">SIGN IN</button>
+</form>
+<div class="note">Secure access · Your role determines which dashboard you can view.</div>
+</div>
+</body></html>
